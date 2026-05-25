@@ -149,6 +149,10 @@
   @apply w-full bg-slate-50 border border-slate-200 focus:border-[#1B2A4A] rounded-xl px-4 py-2.5 text-sm text-slate-800 outline-none transition-colors;
 }
 
+.form-input {
+  @apply w-full bg-stone-50 border border-stone-200 focus:border-[#C1440E] rounded-xl px-4 py-2.5 text-sm text-[#1B2A4A] outline-none transition-colors;
+}
+
 .input-dark {
   @apply w-full bg-zinc-950 border border-zinc-700 rounded-xl px-4 py-2.5 text-sm text-white outline-none focus:border-zinc-500 transition-colors;
 }
