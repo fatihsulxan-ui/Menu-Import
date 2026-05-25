@@ -1,44 +1,56 @@
-# [Project name]
+# AL-RISALA Restoran Menüsü
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+Çok dilli dijital restoran menüsü — QR kod ile müşteri erişimi, garson paneli ve yönetici paneli.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- `pnpm --filter @workspace/api-server run dev` — API sunucusunu çalıştır (port 8080)
+- `pnpm --filter @workspace/restoran-menu run dev` — Frontend'i çalıştır (port 24236)
+- `pnpm run typecheck` — Tüm paketleri tip kontrol et
+- `pnpm run build` — Tüm paketleri derle
 
 ## Stack
 
 - pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
-- DB: PostgreSQL + Drizzle ORM
-- Validation: Zod (`zod/v4`), `drizzle-zod`
-- API codegen: Orval (from OpenAPI spec)
+- Frontend: React + Vite + Wouter (routing) + Framer Motion
+- API: Express 5 (in-memory store — kalıcı DB yok, sunucu yeniden başlatınca veriler sıfırlanır)
+- Stil: Tailwind CSS v4 + Playfair Display + DM Sans
 - Build: esbuild (CJS bundle)
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/restoran-menu/` — React frontend (müşteri menüsü, garson, admin sayfaları)
+- `artifacts/restoran-menu/public/images/` — Yemek görselleri
+- `artifacts/restoran-menu/src/pages/menu.tsx` — Müşteri menü sayfası (QR korumalı)
+- `artifacts/restoran-menu/src/pages/waiter.tsx` — Garson paneli (PIN: 1234)
+- `artifacts/restoran-menu/src/pages/admin.tsx` — Admin paneli (PIN: 9999)
+- `artifacts/restoran-menu/src/lib/initial-data.ts` — Başlangıç menü verileri
+- `artifacts/api-server/src/lib/store.ts` — In-memory veri deposu
+- `artifacts/api-server/src/routes/index.ts` — Tüm API rotaları
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- **In-memory store**: Veritabanı yok; tüm veri sunucu belleğinde tutulur. Sunucu yeniden başlatılınca sıfırlanır.
+- **QR kapısı**: Müşteri menüsüne `?qr=true` parametresi veya aktif sessionStorage ile girilebilir.
+- **4 dil**: Türkçe (`tr`), İngilizce (`en`), Afaan Oromoo (`or`), Amharca (`am`)
+- **PIN tabanlı auth**: Admin → 9999, Garson → 1234; gerçek JWT değil, base64 token.
+- **Ürün görselleri**: `/images/*.png` olarak statik sunulur.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- **Müşteri**: `/masa/:tableId?qr=true` → QR ile giriş, dil seçimi, kategori filtreleme, garson çağırma
+- **Garson**: `/garson` → Aktif siparişler + çağrılar (5sn'de bir yenilenir)
+- **Admin**: `/admin` → Menü/kategori/masa CRUD, QR kod üretimi, dashboard
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+_Henüz belirtilmedi._
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- Sunucu yeniden başlatılınca tüm siparişler ve çağrılar sıfırlanır (in-memory).
+- Admin rotaları `authMiddleware(["admin"])` gerektirir; Bearer token gönderilmeli.
+- `?qr=true` parametresi sessionStorage'a yazılır; aynı masa için tekrar QR okutmaya gerek kalmaz.
 
 ## Pointers
 
