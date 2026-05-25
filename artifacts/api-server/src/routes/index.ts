@@ -1,6 +1,29 @@
 import { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
 import healthRouter from "./health";
 import { store, type OrderStatus } from "../lib/store";
+import multer from "multer";
+import path from "node:path";
+import fs from "node:fs";
+
+/* ── Image upload storage ── */
+const imagesDir = path.resolve(__dirname, "../../restoran-menu/public/images");
+fs.mkdirSync(imagesDir, { recursive: true });
+
+const storage = multer.diskStorage({
+  destination: (_req, _file, cb) => cb(null, imagesDir),
+  filename: (_req, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase() || ".png";
+    cb(null, `upload-${Date.now()}${ext}`);
+  },
+});
+const upload = multer({
+  storage,
+  limits: { fileSize: 8 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    if (file.mimetype.startsWith("image/")) cb(null, true);
+    else cb(new Error("Only image files allowed"));
+  },
+});
 
 const router: IRouter = Router();
 
@@ -37,6 +60,12 @@ const authMiddleware = (roles: string[]) => (req: Request, res: Response, next: 
   (req as any).user = payload;
   next();
 };
+
+/* ── POST /upload → saves image, returns { url } ── */
+router.post("/upload", authMiddleware(["admin"]), upload.single("image"), (req, res) => {
+  if (!req.file) { res.status(400).json({ error: "No file provided" }); return; }
+  res.json({ url: `/images/${req.file.filename}` });
+});
 
 router.post("/auth/login", (req, res) => {
   const { role, pin } = req.body;

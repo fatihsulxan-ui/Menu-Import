@@ -26,6 +26,18 @@ function clearToken() { try { localStorage.removeItem("admin_token"); } catch {}
 function authFetch(url: string, options: RequestInit = {}) {
   return fetch(url, { ...options, headers: { ...options.headers, "Authorization": `Bearer ${getToken()}`, "Content-Type": "application/json" } });
 }
+async function uploadImage(file: File): Promise<string> {
+  const form = new FormData();
+  form.append("image", file);
+  const res = await fetch(`${API_BASE}/upload`, {
+    method: "POST",
+    headers: { "Authorization": `Bearer ${getToken()}` },
+    body: form,
+  });
+  if (!res.ok) throw new Error("Upload failed");
+  const data = await res.json() as { url: string };
+  return data.url;
+}
 
 /* ═══════════════════════ LOGIN PAGE ═══════════════════════ */
 export default function AdminPage() {
@@ -496,8 +508,27 @@ function MenuItemForm({ categories, initialData, onSave, onCancel, isSaving }: {
   const [image, setImage] = useState(initialData?.image || "");
   const [nameMap, setName]= useState<LangMap>(initialData?.name || { tr: "", en: "", or: "", am: "" });
   const [descMap, setDesc]= useState<LangMap>(initialData?.description || { tr: "", en: "", or: "", am: "" });
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   const activeMeta = LANGS.find(l => l.code === activeLang)!;
+
+  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadError("");
+    setUploading(true);
+    try {
+      const url = await uploadImage(file);
+      setImage(url);
+    } catch {
+      setUploadError("Yükleme başarısız. Tekrar deneyin.");
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  }
 
   function handleSave() {
     const id = initialData?.id || nameMap.tr.toLowerCase()
@@ -536,28 +567,58 @@ function MenuItemForm({ categories, initialData, onSave, onCancel, isSaving }: {
             {/* Photo */}
             <div>
               <p className="text-xs font-semibold text-stone-500 uppercase tracking-wide mb-2">Fotoğraf</p>
-              <div className="flex items-start gap-3">
-                {/* Preview thumbnail */}
-                <div className="w-16 h-16 bg-stone-100 rounded-xl flex items-center justify-center flex-shrink-0 overflow-hidden border border-stone-200">
-                  {image
-                    ? <img src={image} alt="" className="w-full h-full object-cover" onError={e => { (e.target as HTMLImageElement).style.display = "none"; }} />
-                    : <Camera className="w-6 h-6 text-stone-300" />
-                  }
-                </div>
-                {/* URL input + fake upload area */}
-                <div className="flex-1 space-y-2">
-                  <input
-                    value={image}
-                    onChange={e => setImage(e.target.value)}
-                    className="form-input text-xs"
-                    placeholder="/images/yemek.png"
-                  />
-                  <label className="flex items-center justify-center gap-1.5 border-2 border-dashed border-stone-200 hover:border-[#C1440E]/50 rounded-xl py-2.5 cursor-pointer transition-colors">
-                    <Plus className="w-3.5 h-3.5 text-stone-400" />
-                    <span className="text-xs text-stone-400 font-medium">Fotoğraf Yükle</span>
-                  </label>
-                </div>
+              {/* Hidden real file input */}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handleFileChange}
+              />
+              {/* Preview + upload button */}
+              <div
+                onClick={() => !uploading && fileInputRef.current?.click()}
+                className={cn(
+                  "relative w-full h-36 rounded-2xl border-2 border-dashed overflow-hidden cursor-pointer transition-colors group",
+                  image ? "border-stone-200" : "border-stone-200 hover:border-[#C1440E]/50"
+                )}
+              >
+                {image ? (
+                  <>
+                    <img src={image} alt="" className="w-full h-full object-cover group-hover:opacity-80 transition-opacity" />
+                    <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/30">
+                      <span className="text-white text-xs font-semibold bg-black/50 px-3 py-1.5 rounded-full">Değiştir</span>
+                    </div>
+                  </>
+                ) : (
+                  <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-stone-300">
+                    {uploading
+                      ? <div className="w-6 h-6 border-2 border-[#C1440E]/40 border-t-[#C1440E] rounded-full animate-spin" />
+                      : <Camera className="w-8 h-8" />
+                    }
+                    <span className="text-xs font-medium text-stone-400">
+                      {uploading ? "Yükleniyor…" : "Fotoğraf seç"}
+                    </span>
+                  </div>
+                )}
+                {uploading && image && (
+                  <div className="absolute inset-0 flex items-center justify-center bg-white/60">
+                    <div className="w-6 h-6 border-2 border-[#C1440E]/40 border-t-[#C1440E] rounded-full animate-spin" />
+                  </div>
+                )}
               </div>
+              {uploadError && (
+                <p className="text-red-500 text-xs mt-1.5 flex items-center gap-1">
+                  <AlertCircle className="w-3 h-3" />{uploadError}
+                </p>
+              )}
+              {/* Also allow manual URL */}
+              <input
+                value={image}
+                onChange={e => setImage(e.target.value)}
+                className="form-input text-xs mt-2"
+                placeholder="veya URL yapıştır: /images/yemek.png"
+              />
             </div>
 
             {/* Price */}
