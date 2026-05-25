@@ -171,7 +171,12 @@ router.delete("/orders/:id", (req, res) => {
 });
 
 router.get("/menu", (req, res) => {
-  res.json(store.menu);
+  const { showHidden } = req.query;
+  if (showHidden === "1") {
+    res.json(store.menu);
+  } else {
+    res.json(store.menu.filter(m => !m.hidden));
+  }
 });
 
 router.post("/menu", authMiddleware(["admin"]), (req, res) => {
@@ -184,6 +189,13 @@ router.put("/menu/:id", authMiddleware(["admin"]), (req, res) => {
   const index = store.menu.findIndex(m => m.id === req.params.id);
   if (index === -1) { res.status(404).json({ error: "Menu item not found" }); return; }
   store.menu[index] = { ...req.body, id: req.params.id };
+  res.json(store.menu[index]);
+});
+
+router.patch("/menu/:id", authMiddleware(["admin"]), (req, res) => {
+  const index = store.menu.findIndex(m => m.id === req.params.id);
+  if (index === -1) { res.status(404).json({ error: "Menu item not found" }); return; }
+  store.menu[index] = { ...store.menu[index], ...req.body, id: req.params.id };
   res.json(store.menu[index]);
 });
 

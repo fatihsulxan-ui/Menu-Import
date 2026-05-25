@@ -6,7 +6,7 @@ import {
   LogOut, Settings, UtensilsCrossed, Table2, QrCode, Layers, Plus, Pencil, Trash2,
   Check, X, Download, Globe, LayoutDashboard, Bell, ShoppingBag,
   TrendingUp, Users, ChevronRight, Circle, ChefHat, Package, AlertCircle,
-  Camera, Save, ChevronDown
+  Camera, Save, ChevronDown, Search, Eye, EyeOff
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { QRCodeCanvas } from "qrcode.react";
@@ -16,7 +16,7 @@ const API_BASE = "/api";
 type Tab = "dashboard" | "menu" | "categories" | "tables" | "qr" | "settings";
 type Lang = "tr" | "en" | "or" | "am";
 interface LangMap { tr: string; en: string; or: string; am: string; }
-interface MenuItem { id: string; name: LangMap; description: LangMap; price: number; category: string; image: string; }
+interface MenuItem { id: string; name: LangMap; description: LangMap; price: number; category: string; image: string; hidden?: boolean; }
 interface Category { id: string; name: LangMap; order: number; }
 interface Table { id: string; number: number; location: string; status: string; activeOrderCount: number; }
 
@@ -403,34 +403,92 @@ function DashboardTab({ setActiveTab }: { setActiveTab: (t: Tab) => void }) {
 /* ═══════════════════════ MENU TAB ═══════════════════════ */
 function MenuTab() {
   const queryClient = useQueryClient();
-  const [editItem, setEditItem]   = useState<MenuItem | null>(null);
-  const [showForm, setShowForm]   = useState(false);
-  const [filterCat, setFilterCat] = useState("all");
+  const [editItem, setEditItem]     = useState<MenuItem | null>(null);
+  const [showForm, setShowForm]     = useState(false);
+  const [filterCat, setFilterCat]   = useState("all");
+  const [search, setSearch]         = useState("");
+  const [showHidden, setShowHidden] = useState(true);
 
-  const { data: menu = [] }       = useQuery<MenuItem[]>({ queryKey: ["admin-menu"],       queryFn: async () => { const r = await fetch(`${API_BASE}/menu`);        return r.json(); } });
-  const { data: categories = [] } = useQuery<Category[]>({ queryKey: ["admin-categories"], queryFn: async () => { const r = await fetch(`${API_BASE}/categories`); return r.json(); } });
+  const { data: menu = [] } = useQuery<MenuItem[]>({
+    queryKey: ["admin-menu"],
+    queryFn: async () => { const r = await fetch(`${API_BASE}/menu?showHidden=1`); return r.json(); }
+  });
+  const { data: categories = [] } = useQuery<Category[]>({
+    queryKey: ["admin-categories"],
+    queryFn: async () => { const r = await fetch(`${API_BASE}/categories`); return r.json(); }
+  });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => { await authFetch(`${API_BASE}/menu/${id}`, { method: "DELETE" }); },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-menu"] })
   });
+
   const saveMutation = useMutation({
     mutationFn: async (data: any) => {
       const isEdit = !!data.id && menu.some(m => m.id === data.id);
-      await authFetch(isEdit ? `${API_BASE}/menu/${data.id}` : `${API_BASE}/menu`, { method: isEdit ? "PUT" : "POST", body: JSON.stringify(data) });
+      await authFetch(isEdit ? `${API_BASE}/menu/${data.id}` : `${API_BASE}/menu`, {
+        method: isEdit ? "PUT" : "POST", body: JSON.stringify(data)
+      });
     },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["admin-menu"] }); setShowForm(false); setEditItem(null); }
   });
 
-  const filtered = filterCat === "all" ? menu : menu.filter(m => m.category === filterCat);
+  const toggleHiddenMutation = useMutation({
+    mutationFn: async ({ id, hidden }: { id: string; hidden: boolean }) => {
+      await authFetch(`${API_BASE}/menu/${id}`, { method: "PATCH", body: JSON.stringify({ hidden }) });
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-menu"] })
+  });
+
+  const q = search.trim().toLowerCase();
+  const filtered = menu.filter(item => {
+    if (!showHidden && item.hidden) return false;
+    if (filterCat !== "all" && item.category !== filterCat) return false;
+    if (q && !item.name?.tr?.toLowerCase().includes(q) && !item.name?.en?.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  const hiddenCount = menu.filter(m => m.hidden).length;
 
   return (
-    <div className="max-w-5xl space-y-5">
-      {/* Header row */}
-      <div className="flex items-center gap-3 flex-wrap">
-        <h2 className="font-bold text-[#1B2A4A] text-lg flex-1">
-          Menü Yönetimi <span className="text-stone-400 font-normal text-base">({menu.length} ürün)</span>
+    <div className="max-w-5xl space-y-4">
+      {/* ── Title row ── */}
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <h2 className="font-bold text-[#1B2A4A] text-lg">
+          Menü Yönetimi
+          <span className="text-stone-400 font-normal text-base ml-2">({menu.length} ürün)</span>
+          {hiddenCount > 0 && (
+            <span className="ml-2 text-xs font-semibold text-amber-600 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
+              {hiddenCount} gizli
+            </span>
+          )}
         </h2>
+        <button
+          onClick={() => { setEditItem(null); setShowForm(true); }}
+          className="flex items-center gap-2 bg-[#C1440E] hover:bg-[#a83a0c] text-white px-4 py-2.5 rounded-xl font-semibold text-sm transition-colors shadow-sm shadow-[#C1440E]/20"
+        >
+          <Plus className="w-4 h-4" /> Yeni Ekle
+        </button>
+      </div>
+
+      {/* ── Search + filters row ── */}
+      <div className="flex items-center gap-3 flex-wrap">
+        {/* Search bar */}
+        <div className="relative flex-1 min-w-[180px]">
+          <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder="Ürün ara…"
+            className="w-full bg-white border border-stone-200 focus:border-[#C1440E] rounded-xl pl-10 pr-4 py-2.5 text-sm text-[#1B2A4A] outline-none transition-colors"
+          />
+          {search && (
+            <button onClick={() => setSearch("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600">
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+
         {/* Category filter */}
         <div className="relative">
           <select
@@ -443,15 +501,30 @@ function MenuTab() {
           </select>
           <ChevronDown className="w-4 h-4 text-stone-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
         </div>
+
+        {/* Show/hide hidden toggle */}
         <button
-          onClick={() => { setEditItem(null); setShowForm(true); }}
-          className="flex items-center gap-2 bg-[#C1440E] hover:bg-[#a83a0c] text-white px-4 py-2.5 rounded-xl font-semibold text-sm transition-colors shadow-sm shadow-[#C1440E]/20"
+          onClick={() => setShowHidden(v => !v)}
+          className={cn(
+            "flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium border transition-colors",
+            showHidden
+              ? "bg-white border-stone-200 text-stone-500 hover:border-stone-300"
+              : "bg-amber-50 border-amber-200 text-amber-700"
+          )}
         >
-          <Plus className="w-4 h-4" /> Yeni Ekle
+          {showHidden ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+          {showHidden ? "Gizliler dahil" : "Gizliler gizlendi"}
         </button>
       </div>
 
-      {/* Modal form */}
+      {/* ── Result count ── */}
+      {(q || filterCat !== "all") && (
+        <p className="text-sm text-stone-400">
+          <span className="font-semibold text-[#1B2A4A]">{filtered.length}</span> sonuç bulundu
+        </p>
+      )}
+
+      {/* ── Modal form ── */}
       {showForm && (
         <MenuItemForm
           categories={categories}
@@ -462,31 +535,84 @@ function MenuTab() {
         />
       )}
 
-      {/* Grid */}
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {filtered.map(item => (
-          <div key={item.id} className="bg-white rounded-2xl overflow-hidden border border-stone-100 shadow-sm hover:shadow-md transition-shadow group">
-            <div className="aspect-[4/3] overflow-hidden relative bg-stone-100">
-              {item.image
-                ? <img src={item.image} alt={item.name?.tr} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-                : <div className="w-full h-full flex items-center justify-center"><Camera className="w-8 h-8 text-stone-300" /></div>
-              }
-              <div className="absolute top-2 right-2 flex gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                <button onClick={() => { setEditItem(item); setShowForm(true); }} className="p-2 bg-white/90 hover:bg-white rounded-xl text-slate-600 shadow-sm transition-colors"><Pencil className="w-3.5 h-3.5" /></button>
-                <button onClick={() => { if (confirm("Bu ürünü silmek istediğinize emin misiniz?")) deleteMutation.mutate(item.id); }} className="p-2 bg-red-500 hover:bg-red-600 rounded-xl text-white shadow-sm transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
-              </div>
-            </div>
-            <div className="p-4">
-              <h3 className="font-bold text-[#1B2A4A] truncate">{item.name?.tr}</h3>
-              <p className="text-stone-400 text-xs truncate mt-0.5">{item.description?.tr}</p>
-              <div className="flex items-center justify-between mt-3">
-                <span className="font-bold text-[#C1440E]">{item.price} Br</span>
-                <span className="text-xs text-stone-400 bg-stone-50 px-2.5 py-1 rounded-full border border-stone-100 capitalize">{item.category}</span>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
+      {/* ── Grid ── */}
+      {filtered.length === 0 ? (
+        <div className="bg-white border border-stone-100 rounded-2xl p-16 text-center">
+          <Search className="w-10 h-10 text-stone-200 mx-auto mb-3" />
+          <p className="text-stone-500 font-semibold">Sonuç bulunamadı</p>
+          <p className="text-stone-400 text-sm mt-1">"{search}" için eşleşme yok</p>
+        </div>
+      ) : (
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <AnimatePresence>
+            {filtered.map(item => (
+              <motion.div
+                key={item.id}
+                layout
+                initial={{ opacity: 0, scale: 0.97 }}
+                animate={{ opacity: item.hidden ? 0.55 : 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                className={cn(
+                  "bg-white rounded-2xl overflow-hidden border shadow-sm hover:shadow-md transition-shadow group",
+                  item.hidden ? "border-stone-200 border-dashed" : "border-stone-100"
+                )}
+              >
+                {/* Image area */}
+                <div className="aspect-[4/3] overflow-hidden relative bg-stone-100">
+                  {item.image
+                    ? <img src={item.image} alt={item.name?.tr} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                    : <div className="w-full h-full flex items-center justify-center"><Camera className="w-8 h-8 text-stone-300" /></div>
+                  }
+                  {/* Hidden overlay badge */}
+                  {item.hidden && (
+                    <div className="absolute inset-0 bg-white/40 flex items-center justify-center">
+                      <span className="bg-stone-800/80 text-white text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5">
+                        <EyeOff className="w-3 h-3" /> Gizli
+                      </span>
+                    </div>
+                  )}
+                  {/* Action buttons */}
+                  <div className="absolute top-2 right-2 flex gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <button
+                      onClick={() => toggleHiddenMutation.mutate({ id: item.id, hidden: !item.hidden })}
+                      title={item.hidden ? "Göster" : "Gizle"}
+                      className={cn(
+                        "p-2 rounded-xl shadow-sm transition-colors",
+                        item.hidden
+                          ? "bg-green-500 hover:bg-green-600 text-white"
+                          : "bg-white/90 hover:bg-white text-stone-600"
+                      )}
+                    >
+                      {item.hidden ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                    </button>
+                    <button onClick={() => { setEditItem(item); setShowForm(true); }} className="p-2 bg-white/90 hover:bg-white rounded-xl text-slate-600 shadow-sm transition-colors">
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                    <button onClick={() => { if (confirm("Bu ürünü silmek istediğinize emin misiniz?")) deleteMutation.mutate(item.id); }} className="p-2 bg-red-500 hover:bg-red-600 rounded-xl text-white shadow-sm transition-colors">
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Card body */}
+                <div className="p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="font-bold text-[#1B2A4A] truncate flex-1">{item.name?.tr}</h3>
+                    {item.hidden && (
+                      <span className="text-[10px] font-bold text-stone-400 bg-stone-100 px-2 py-0.5 rounded-full flex-shrink-0">GİZLİ</span>
+                    )}
+                  </div>
+                  <p className="text-stone-400 text-xs truncate mt-0.5">{item.description?.tr}</p>
+                  <div className="flex items-center justify-between mt-3">
+                    <span className="font-bold text-[#C1440E]">{item.price} Br</span>
+                    <span className="text-xs text-stone-400 bg-stone-50 px-2.5 py-1 rounded-full border border-stone-100 capitalize">{item.category}</span>
+                  </div>
+                </div>
+              </motion.div>
+            ))}
+          </AnimatePresence>
+        </div>
+      )}
     </div>
   );
 }

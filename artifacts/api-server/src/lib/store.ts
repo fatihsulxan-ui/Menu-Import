@@ -8,6 +8,7 @@ export interface MenuItem {
   price: number;
   category: string;
   image: string;
+  hidden?: boolean;
 }
 
 export interface Category {
