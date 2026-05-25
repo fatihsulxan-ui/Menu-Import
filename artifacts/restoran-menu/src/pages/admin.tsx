@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -32,6 +33,7 @@ export default function AdminPage() {
   const [isLogged, setIsLogged] = useState(() => !!getToken());
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [, navigate] = useLocation();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -148,7 +150,7 @@ export default function AdminPage() {
     );
   }
 
-  return <AdminDashboard onLogout={() => { clearToken(); setIsLogged(false); }} />;
+  return <AdminDashboard onLogout={() => { clearToken(); setIsLogged(false); navigate("/"); }} />;
 }
 
 /* ═══════════════════════ SIDEBAR LAYOUT ═══════════════════════ */
