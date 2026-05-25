@@ -409,6 +409,13 @@ function MenuTab() {
   );
 }
 
+const LANG_META = {
+  tr: { flag: "🇹🇷", label: "Türkçe",      tab: "bg-blue-600 text-white",        faint: "bg-blue-50 border-blue-200 text-blue-800",  badge: "bg-blue-100 text-blue-700",  ring: "focus:border-blue-400" },
+  en: { flag: "🇬🇧", label: "English",      tab: "bg-emerald-600 text-white",     faint: "bg-emerald-50 border-emerald-200 text-emerald-800", badge: "bg-emerald-100 text-emerald-700", ring: "focus:border-emerald-400" },
+  or: { flag: "🇪🇹", label: "Afaan Oromoo", tab: "bg-orange-500 text-white",      faint: "bg-orange-50 border-orange-200 text-orange-800",    badge: "bg-orange-100 text-orange-700",  ring: "focus:border-orange-400" },
+  am: { flag: "🇪🇹", label: "አማርኛ",        tab: "bg-purple-600 text-white",      faint: "bg-purple-50 border-purple-200 text-purple-800",    badge: "bg-purple-100 text-purple-700",  ring: "focus:border-purple-400" },
+} as const;
+
 function MenuItemForm({ categories, initialData, onSave, onCancel, isSaving }: {
   categories: Category[]; initialData: MenuItem | null;
   onSave: (d: any) => void; onCancel: () => void; isSaving: boolean;
@@ -421,38 +428,114 @@ function MenuItemForm({ categories, initialData, onSave, onCancel, isSaving }: {
   const [nameMap, setName]= useState<LangMap>(initialData?.name || { tr: "", en: "", or: "", am: "" });
   const [descMap, setDesc]= useState<LangMap>(initialData?.description || { tr: "", en: "", or: "", am: "" });
   const langs: Lang[]     = ["tr", "en", "or", "am"];
-  const flags: Record<Lang, string> = { tr: "🇹🇷", en: "🇬🇧", or: "🇪🇹", am: "🇪🇹" };
+  const meta = LANG_META[lang];
 
   return (
-    <div className="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm space-y-5">
-      <div className="flex items-center justify-between">
-        <h3 className="font-bold text-[#1B2A4A]">{initialData ? "Ürün Düzenle" : "Yeni Ürün"}</h3>
-        <button onClick={onCancel} className="p-2 hover:bg-slate-100 rounded-xl text-slate-400 transition-colors"><X className="w-5 h-5" /></button>
+    <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+      {/* Header */}
+      <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50">
+        <h3 className="font-bold text-[#1B2A4A] text-base">{initialData ? "Ürün Düzenle" : "Yeni Ürün Ekle"}</h3>
+        <button onClick={onCancel} className="p-2 hover:bg-slate-200 rounded-xl text-slate-400 transition-colors"><X className="w-5 h-5" /></button>
       </div>
-      <div className="flex gap-2">
-        {langs.map(l => (
-          <button key={l} onClick={() => setLang(l)} className={cn("px-3 py-1.5 rounded-xl text-sm font-medium transition-colors", lang === l ? "bg-[#1B2A4A] text-white" : "bg-slate-100 text-slate-500 hover:bg-slate-200")}>
-            {flags[l]} {l.toUpperCase()}
+
+      <div className="p-6 space-y-6">
+        {/* Language selector */}
+        <div>
+          <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Düzenleme Dili</p>
+          <div className="flex gap-2 flex-wrap">
+            {langs.map(l => {
+              const m = LANG_META[l];
+              const filled = nameMap[l] && descMap[l];
+              return (
+                <button
+                  key={l}
+                  onClick={() => setLang(l)}
+                  className={cn(
+                    "flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all border-2",
+                    lang === l
+                      ? cn(m.tab, "border-transparent shadow-md scale-[1.03]")
+                      : "bg-white border-slate-200 text-slate-500 hover:border-slate-300"
+                  )}
+                >
+                  <span className="text-base">{m.flag}</span>
+                  <span>{m.label}</span>
+                  {filled && lang !== l && <span className="w-2 h-2 rounded-full bg-green-400 flex-shrink-0" />}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Language-specific fields */}
+        <div className={cn("rounded-xl border-2 p-4 space-y-3", meta.faint)}>
+          <p className="text-xs font-bold uppercase tracking-widest opacity-60">{meta.flag} {meta.label} alanları</p>
+          <div className="grid sm:grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <label className="text-xs font-bold text-current opacity-70">Ürün Adı</label>
+              <input
+                value={nameMap[lang]}
+                onChange={e => setName({ ...nameMap, [lang]: e.target.value })}
+                className={cn("w-full bg-white border-2 border-current/20 rounded-xl px-4 py-2.5 text-sm outline-none transition-colors", meta.ring)}
+                placeholder={`Ürün adı (${lang})`}
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-bold text-current opacity-70">Açıklama</label>
+              <input
+                value={descMap[lang]}
+                onChange={e => setDesc({ ...descMap, [lang]: e.target.value })}
+                className={cn("w-full bg-white border-2 border-current/20 rounded-xl px-4 py-2.5 text-sm outline-none transition-colors", meta.ring)}
+                placeholder={`Kısa açıklama (${lang})`}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Common fields */}
+        <div className="grid sm:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-slate-600 uppercase tracking-wider">ID <span className="text-slate-400 font-normal normal-case">(slug)</span></label>
+            <input value={id} onChange={e => setId(e.target.value)} className="input-light" placeholder="ornek-urun" disabled={!!initialData} />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-amber-600 uppercase tracking-wider">Fiyat (ETB)</label>
+            <input type="number" value={price} onChange={e => setPrice(e.target.value)} className="w-full bg-amber-50 border-2 border-amber-200 focus:border-amber-400 rounded-xl px-4 py-2.5 text-sm text-amber-900 font-semibold outline-none transition-colors" placeholder="45" />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-slate-600 uppercase tracking-wider">Kategori</label>
+            <select value={category} onChange={e => setCat(e.target.value)} className="input-light">
+              {categories.map(c => <option key={c.id} value={c.id}>{c.name?.tr}</option>)}
+            </select>
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-slate-600 uppercase tracking-wider">Görsel URL</label>
+            <input value={image} onChange={e => setImage(e.target.value)} className="input-light" placeholder="/images/yemek.png" />
+          </div>
+        </div>
+
+        {/* Doldurulma özeti */}
+        <div className="flex flex-wrap gap-2">
+          {langs.map(l => {
+            const m = LANG_META[l];
+            const ok = !!(nameMap[l] && descMap[l]);
+            return (
+              <span key={l} className={cn("flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full", ok ? m.badge : "bg-slate-100 text-slate-400")}>
+                {m.flag} {m.label} {ok ? "✓" : "—"}
+              </span>
+            );
+          })}
+        </div>
+
+        <div className="flex gap-3 pt-1">
+          <button
+            onClick={() => onSave({ id, name: nameMap, description: descMap, price: Number(price), category, image })}
+            disabled={isSaving || !nameMap.tr || !price}
+            className="flex items-center gap-2 bg-[#1B2A4A] text-white px-6 py-2.5 rounded-xl font-semibold text-sm disabled:opacity-40 hover:bg-[#243760] transition-colors"
+          >
+            <Check className="w-4 h-4" />{isSaving ? "Kaydediliyor..." : "Kaydet"}
           </button>
-        ))}
-      </div>
-      <div className="grid sm:grid-cols-2 gap-4">
-        <Field label="Ad"><input value={nameMap[lang]} onChange={e => setName({ ...nameMap, [lang]: e.target.value })} className="input-light" placeholder={`Ad (${lang})`} /></Field>
-        <Field label="Açıklama"><input value={descMap[lang]} onChange={e => setDesc({ ...descMap, [lang]: e.target.value })} className="input-light" placeholder={`Açıklama (${lang})`} /></Field>
-        <Field label="ID"><input value={id} onChange={e => setId(e.target.value)} className="input-light" placeholder="ornek-urun" disabled={!!initialData} /></Field>
-        <Field label="Fiyat (ETB)"><input type="number" value={price} onChange={e => setPrice(e.target.value)} className="input-light" placeholder="45" /></Field>
-        <Field label="Kategori">
-          <select value={category} onChange={e => setCat(e.target.value)} className="input-light">
-            {categories.map(c => <option key={c.id} value={c.id}>{c.name?.tr}</option>)}
-          </select>
-        </Field>
-        <Field label="Görsel (URL)"><input value={image} onChange={e => setImage(e.target.value)} className="input-light" placeholder="/images/yemek.png" /></Field>
-      </div>
-      <div className="flex gap-3">
-        <button onClick={() => onSave({ id, name: nameMap, description: descMap, price: Number(price), category, image })} disabled={isSaving || !nameMap.tr || !price} className="flex items-center gap-2 bg-[#1B2A4A] text-white px-6 py-2.5 rounded-xl font-semibold text-sm disabled:opacity-40 hover:bg-[#243760] transition-colors">
-          <Check className="w-4 h-4" />{isSaving ? "Kaydediliyor..." : "Kaydet"}
-        </button>
-        <button onClick={onCancel} className="px-5 py-2.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl text-sm transition-colors">Vazgeç</button>
+          <button onClick={onCancel} className="px-5 py-2.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl text-sm transition-colors">Vazgeç</button>
+        </div>
       </div>
     </div>
   );
@@ -488,20 +571,50 @@ function CategoriesTab() {
       </div>
 
       {showForm && (
-        <div className="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm space-y-4">
-          <h3 className="font-bold text-[#1B2A4A]">{editCat ? "Düzenle" : "Yeni Kategori"}</h3>
-          <div className="grid sm:grid-cols-2 gap-3">
-            {!editCat && <Field label="ID"><input value={form.id} onChange={e => setForm({ ...form, id: e.target.value })} className="input-light" placeholder="starters" /></Field>}
-            <Field label="🇹🇷 Türkçe"><input value={form.tr} onChange={e => setForm({ ...form, tr: e.target.value })} className="input-light" placeholder="Başlangıçlar" /></Field>
-            <Field label="🇬🇧 İngilizce"><input value={form.en} onChange={e => setForm({ ...form, en: e.target.value })} className="input-light" placeholder="Starters" /></Field>
-            <Field label="🇪🇹 Oromoo"><input value={form.or} onChange={e => setForm({ ...form, or: e.target.value })} className="input-light" placeholder="Calqabee" /></Field>
-            <Field label="🇪🇹 አማርኛ"><input value={form.am} onChange={e => setForm({ ...form, am: e.target.value })} className="input-light" placeholder="ቀዳሚ ምግቦች" /></Field>
+        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+          <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50">
+            <h3 className="font-bold text-[#1B2A4A] text-base">{editCat ? "Kategori Düzenle" : "Yeni Kategori Ekle"}</h3>
+            <button onClick={() => { setShowForm(false); setEditCat(null); }} className="p-2 hover:bg-slate-200 rounded-xl text-slate-400 transition-colors"><X className="w-5 h-5" /></button>
           </div>
-          <div className="flex gap-3">
-            <button onClick={() => saveMutation.mutate({ id: form.id, name: { tr: form.tr, en: form.en, or: form.or, am: form.am }, order: editCat?.order || categories.length + 1 })} disabled={saveMutation.isPending || !form.tr} className="flex items-center gap-2 bg-[#1B2A4A] text-white px-6 py-2.5 rounded-xl font-semibold text-sm disabled:opacity-40">
-              <Check className="w-4 h-4" />{saveMutation.isPending ? "Kaydediliyor..." : "Kaydet"}
-            </button>
-            <button onClick={() => { setShowForm(false); setEditCat(null); }} className="px-5 py-2.5 text-slate-400 hover:bg-slate-100 rounded-xl text-sm transition-colors">Vazgeç</button>
+          <div className="p-6 space-y-5">
+            {!editCat && (
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-600 uppercase tracking-wider">ID <span className="text-slate-400 font-normal normal-case">(benzersiz slug)</span></label>
+                <input value={form.id} onChange={e => setForm({ ...form, id: e.target.value })} className="input-light" placeholder="starters" />
+              </div>
+            )}
+            <div>
+              <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">Kategori Adı — Her Dilde</p>
+              <div className="space-y-2">
+                {(["tr","en","or","am"] as Lang[]).map(l => {
+                  const m = LANG_META[l];
+                  const key = l as "tr"|"en"|"or"|"am";
+                  return (
+                    <div key={l} className={cn("flex items-center gap-3 rounded-xl border-2 px-4 py-3", m.faint)}>
+                      <span className="text-xl flex-shrink-0">{m.flag}</span>
+                      <span className="text-xs font-bold w-24 flex-shrink-0 opacity-70">{m.label}</span>
+                      <input
+                        value={form[key]}
+                        onChange={e => setForm({ ...form, [key]: e.target.value })}
+                        className={cn("flex-1 bg-white border-2 border-current/20 rounded-lg px-3 py-2 text-sm outline-none transition-colors", m.ring)}
+                        placeholder={l === "tr" ? "Başlangıçlar" : l === "en" ? "Starters" : l === "or" ? "Calqabee" : "ቀዳሚ ምግቦች"}
+                      />
+                      {form[key] && <span className="text-green-500 font-bold text-sm flex-shrink-0">✓</span>}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="flex gap-3 pt-1">
+              <button
+                onClick={() => saveMutation.mutate({ id: form.id, name: { tr: form.tr, en: form.en, or: form.or, am: form.am }, order: editCat?.order || categories.length + 1 })}
+                disabled={saveMutation.isPending || !form.tr}
+                className="flex items-center gap-2 bg-[#1B2A4A] text-white px-6 py-2.5 rounded-xl font-semibold text-sm disabled:opacity-40 hover:bg-[#243760] transition-colors"
+              >
+                <Check className="w-4 h-4" />{saveMutation.isPending ? "Kaydediliyor..." : "Kaydet"}
+              </button>
+              <button onClick={() => { setShowForm(false); setEditCat(null); }} className="px-5 py-2.5 text-slate-400 hover:bg-slate-100 rounded-xl text-sm transition-colors">Vazgeç</button>
+            </div>
           </div>
         </div>
       )}
