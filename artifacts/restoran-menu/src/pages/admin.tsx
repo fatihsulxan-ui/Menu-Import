@@ -704,11 +704,6 @@ function CategoriesTab() {
             <button onClick={() => { setShowForm(false); setEditCat(null); }} className="p-2 hover:bg-slate-200 rounded-xl text-slate-400 transition-colors"><X className="w-5 h-5" /></button>
           </div>
           <div className="p-6 space-y-5">
-            {!editCat && (
-              <FormField label="ID" hint="benzersiz slug">
-                <input value={form.id} onChange={e => setForm({ ...form, id: e.target.value })} className="form-input" placeholder="starters" />
-              </FormField>
-            )}
             <div>
               <p className="text-xs font-semibold text-stone-400 mb-3">Kategori adını 4 dilde girin</p>
               <div className="space-y-2">
@@ -733,7 +728,14 @@ function CategoriesTab() {
             </div>
             <div className="flex gap-3 pt-1">
               <button
-                onClick={() => saveMutation.mutate({ id: form.id, name: { tr: form.tr, en: form.en, or: form.or, am: form.am }, order: editCat?.order || categories.length + 1 })}
+                onClick={() => {
+                  const id = editCat?.id || form.tr
+                    .toLowerCase()
+                    .replace(/\s+/g, "-")
+                    .replace(/[^a-z0-9-]/g, "")
+                    .slice(0, 48) || `cat-${Date.now()}`;
+                  saveMutation.mutate({ id, name: { tr: form.tr, en: form.en, or: form.or, am: form.am }, order: editCat?.order || categories.length + 1 });
+                }}
                 disabled={saveMutation.isPending || !form.tr}
                 className="flex items-center gap-2 bg-[#C1440E] hover:bg-[#a83a0c] text-white px-6 py-2.5 rounded-xl font-semibold text-sm disabled:opacity-40 transition-colors shadow-sm shadow-[#C1440E]/20"
               >
