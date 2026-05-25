@@ -4,7 +4,8 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   LogOut, Settings, UtensilsCrossed, Table2, QrCode, Layers, Plus, Pencil, Trash2,
   Check, X, Download, Globe, LayoutDashboard, Bell, ShoppingBag,
-  TrendingUp, Users, ChevronRight, Circle, ChefHat, Package, AlertCircle
+  TrendingUp, Users, ChevronRight, Circle, ChefHat, Package, AlertCircle,
+  Camera, Save, ChevronDown
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { QRCodeCanvas } from "qrcode.react";
@@ -156,12 +157,12 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
   const navItems: { id: Tab; label: string; icon: React.ReactNode }[] = [
-    { id: "dashboard",  label: "Dashboard",    icon: <LayoutDashboard className="w-5 h-5" /> },
-    { id: "menu",       label: "Menü",          icon: <UtensilsCrossed className="w-5 h-5" /> },
-    { id: "categories", label: "Kategoriler",   icon: <Layers className="w-5 h-5" /> },
-    { id: "tables",     label: "Masalar",       icon: <Table2 className="w-5 h-5" /> },
-    { id: "qr",         label: "QR Kodlar",     icon: <QrCode className="w-5 h-5" /> },
-    { id: "settings",   label: "Ayarlar",       icon: <Settings className="w-5 h-5" /> },
+    { id: "dashboard",  label: "Dashboard",       icon: <LayoutDashboard className="w-4 h-4" /> },
+    { id: "menu",       label: "Menü Yönetimi",   icon: <UtensilsCrossed className="w-4 h-4" /> },
+    { id: "categories", label: "Kategoriler",     icon: <Layers className="w-4 h-4" /> },
+    { id: "tables",     label: "Masalar",         icon: <Table2 className="w-4 h-4" /> },
+    { id: "qr",         label: "QR Kodlar",       icon: <QrCode className="w-4 h-4" /> },
+    { id: "settings",   label: "Ayarlar",         icon: <Settings className="w-4 h-4" /> },
   ];
 
   const titles: Record<Tab, string> = {
@@ -176,47 +177,51 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
   return (
     <div className="min-h-[100dvh] bg-[#F4F6FA] flex">
       {/* Sidebar */}
-      <aside className="w-64 bg-[#1B2A4A] flex flex-col flex-shrink-0 min-h-screen">
+      <aside className="w-56 bg-[#1B2A4A] flex flex-col flex-shrink-0 min-h-screen">
         {/* Logo */}
-        <div className="px-6 py-7 border-b border-white/10">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 bg-white/10 rounded-xl flex items-center justify-center flex-shrink-0">
-              <ChefHat className="w-5 h-5 text-white" />
+        <div className="px-5 py-6 border-b border-white/10">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 bg-[#C1440E] rounded-lg flex items-center justify-center flex-shrink-0">
+              <UtensilsCrossed className="w-4 h-4 text-white" />
             </div>
             <div>
-              <p className="text-white font-bold text-sm leading-none">AL-RISALA</p>
-              <p className="text-white/40 text-xs mt-0.5">Yönetim Paneli</p>
+              <p className="text-white font-bold text-sm leading-none tracking-wide">AL-RISALA</p>
+              <p className="text-white/40 text-[10px] mt-0.5">Yönetici Paneli</p>
             </div>
           </div>
         </div>
 
         {/* Nav */}
-        <nav className="flex-1 px-3 py-5 space-y-1 overflow-y-auto">
-          {navItems.map(item => (
-            <button
-              key={item.id}
-              onClick={() => setActiveTab(item.id)}
-              className={cn(
-                "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-left",
-                activeTab === item.id
-                  ? "bg-white text-[#1B2A4A] shadow-md"
-                  : "text-white/50 hover:text-white hover:bg-white/10"
-              )}
-            >
-              {item.icon}
-              {item.label}
-              {activeTab === item.id && <ChevronRight className="w-4 h-4 ml-auto opacity-50" />}
-            </button>
-          ))}
+        <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
+          {navItems.map(item => {
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => setActiveTab(item.id)}
+                className={cn(
+                  "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all text-left",
+                  isActive
+                    ? "bg-white/10 text-white font-semibold"
+                    : "text-white/50 hover:text-white/80 hover:bg-white/5 font-normal"
+                )}
+              >
+                <span className={cn("flex-shrink-0 transition-colors", isActive ? "text-[#C1440E]" : "text-white/40")}>
+                  {item.icon}
+                </span>
+                {item.label}
+              </button>
+            );
+          })}
         </nav>
 
         {/* Logout */}
-        <div className="px-3 pb-6">
+        <div className="px-3 pb-5 border-t border-white/10 pt-3">
           <button
             onClick={onLogout}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-white/40 hover:text-red-400 hover:bg-red-400/10 transition-all"
+            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-white/40 hover:text-white/70 hover:bg-white/5 transition-all"
           >
-            <LogOut className="w-5 h-5" />
+            <LogOut className="w-4 h-4" />
             Çıkış Yap
           </button>
         </div>
@@ -384,8 +389,9 @@ function DashboardTab({ setActiveTab }: { setActiveTab: (t: Tab) => void }) {
 /* ═══════════════════════ MENU TAB ═══════════════════════ */
 function MenuTab() {
   const queryClient = useQueryClient();
-  const [editItem, setEditItem] = useState<MenuItem | null>(null);
-  const [showForm, setShowForm] = useState(false);
+  const [editItem, setEditItem]   = useState<MenuItem | null>(null);
+  const [showForm, setShowForm]   = useState(false);
+  const [filterCat, setFilterCat] = useState("all");
 
   const { data: menu = [] }       = useQuery<MenuItem[]>({ queryKey: ["admin-menu"],       queryFn: async () => { const r = await fetch(`${API_BASE}/menu`);        return r.json(); } });
   const { data: categories = [] } = useQuery<Category[]>({ queryKey: ["admin-categories"], queryFn: async () => { const r = await fetch(`${API_BASE}/categories`); return r.json(); } });
@@ -402,24 +408,55 @@ function MenuTab() {
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["admin-menu"] }); setShowForm(false); setEditItem(null); }
   });
 
+  const filtered = filterCat === "all" ? menu : menu.filter(m => m.category === filterCat);
+
   return (
-    <div className="max-w-5xl space-y-6">
-      <div className="flex items-center justify-between">
-        <p className="text-slate-400 text-sm">{menu.length} ürün listeleniyor</p>
-        <button onClick={() => { setEditItem(null); setShowForm(true); }} className="flex items-center gap-2 bg-[#1B2A4A] text-white px-4 py-2.5 rounded-xl font-semibold text-sm hover:bg-[#243760] transition-colors">
-          <Plus className="w-4 h-4" /> Ürün Ekle
+    <div className="max-w-5xl space-y-5">
+      {/* Header row */}
+      <div className="flex items-center gap-3 flex-wrap">
+        <h2 className="font-bold text-[#1B2A4A] text-lg flex-1">
+          Menü Yönetimi <span className="text-stone-400 font-normal text-base">({menu.length} ürün)</span>
+        </h2>
+        {/* Category filter */}
+        <div className="relative">
+          <select
+            value={filterCat}
+            onChange={e => setFilterCat(e.target.value)}
+            className="appearance-none bg-white border border-stone-200 rounded-xl pl-4 pr-9 py-2.5 text-sm text-[#1B2A4A] outline-none focus:border-[#C1440E] transition-colors cursor-pointer"
+          >
+            <option value="all">Tüm Kategoriler</option>
+            {categories.map(c => <option key={c.id} value={c.id}>{c.name?.tr}</option>)}
+          </select>
+          <ChevronDown className="w-4 h-4 text-stone-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        </div>
+        <button
+          onClick={() => { setEditItem(null); setShowForm(true); }}
+          className="flex items-center gap-2 bg-[#C1440E] hover:bg-[#a83a0c] text-white px-4 py-2.5 rounded-xl font-semibold text-sm transition-colors shadow-sm shadow-[#C1440E]/20"
+        >
+          <Plus className="w-4 h-4" /> Yeni Ekle
         </button>
       </div>
 
+      {/* Modal form */}
       {showForm && (
-        <MenuItemForm categories={categories} initialData={editItem} onSave={d => saveMutation.mutate(d)} onCancel={() => { setShowForm(false); setEditItem(null); }} isSaving={saveMutation.isPending} />
+        <MenuItemForm
+          categories={categories}
+          initialData={editItem}
+          onSave={d => saveMutation.mutate(d)}
+          onCancel={() => { setShowForm(false); setEditItem(null); }}
+          isSaving={saveMutation.isPending}
+        />
       )}
 
+      {/* Grid */}
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {menu.map(item => (
-          <div key={item.id} className="bg-white rounded-2xl overflow-hidden border border-slate-100 shadow-sm hover:shadow-md transition-shadow group">
-            <div className="aspect-[4/3] overflow-hidden relative bg-slate-100">
-              <img src={item.image} alt={item.name?.tr} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+        {filtered.map(item => (
+          <div key={item.id} className="bg-white rounded-2xl overflow-hidden border border-stone-100 shadow-sm hover:shadow-md transition-shadow group">
+            <div className="aspect-[4/3] overflow-hidden relative bg-stone-100">
+              {item.image
+                ? <img src={item.image} alt={item.name?.tr} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                : <div className="w-full h-full flex items-center justify-center"><Camera className="w-8 h-8 text-stone-300" /></div>
+              }
               <div className="absolute top-2 right-2 flex gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
                 <button onClick={() => { setEditItem(item); setShowForm(true); }} className="p-2 bg-white/90 hover:bg-white rounded-xl text-slate-600 shadow-sm transition-colors"><Pencil className="w-3.5 h-3.5" /></button>
                 <button onClick={() => { if (confirm("Bu ürünü silmek istediğinize emin misiniz?")) deleteMutation.mutate(item.id); }} className="p-2 bg-red-500 hover:bg-red-600 rounded-xl text-white shadow-sm transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
@@ -427,10 +464,10 @@ function MenuTab() {
             </div>
             <div className="p-4">
               <h3 className="font-bold text-[#1B2A4A] truncate">{item.name?.tr}</h3>
-              <p className="text-slate-400 text-xs truncate mt-0.5">{item.description?.tr}</p>
+              <p className="text-stone-400 text-xs truncate mt-0.5">{item.description?.tr}</p>
               <div className="flex items-center justify-between mt-3">
-                <span className="font-bold text-[#1B2A4A]">{item.price} ETB</span>
-                <span className="text-xs text-slate-400 bg-slate-50 px-2.5 py-1 rounded-full border border-slate-100 capitalize">{item.category}</span>
+                <span className="font-bold text-[#C1440E]">{item.price} Br</span>
+                <span className="text-xs text-stone-400 bg-stone-50 px-2.5 py-1 rounded-full border border-stone-100 capitalize">{item.category}</span>
               </div>
             </div>
           </div>
@@ -452,7 +489,6 @@ function MenuItemForm({ categories, initialData, onSave, onCancel, isSaving }: {
   onSave: (d: any) => void; onCancel: () => void; isSaving: boolean;
 }) {
   const [activeLang, setActiveLang] = useState<Lang>("tr");
-  const [id, setId]       = useState(initialData?.id || "");
   const [price, setPrice] = useState(initialData?.price?.toString() || "");
   const [category, setCat]= useState(initialData?.category || categories[0]?.id || "");
   const [image, setImage] = useState(initialData?.image || "");
@@ -461,110 +497,161 @@ function MenuItemForm({ categories, initialData, onSave, onCancel, isSaving }: {
 
   const activeMeta = LANGS.find(l => l.code === activeLang)!;
 
-  return (
-    <div className="bg-white border border-stone-200 rounded-2xl shadow-sm overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between px-6 py-4 border-b border-stone-100">
-        <h3 className="font-bold text-[#1B2A4A]">{initialData ? "Ürün Düzenle" : "Yeni Ürün Ekle"}</h3>
-        <button onClick={onCancel} className="p-2 hover:bg-stone-100 rounded-xl text-stone-400 transition-colors"><X className="w-5 h-5" /></button>
-      </div>
+  function handleSave() {
+    const id = initialData?.id || nameMap.tr.toLowerCase()
+      .replace(/\s+/g, "-")
+      .replace(/[^a-z0-9-]/g, "")
+      .slice(0, 48) || `item-${Date.now()}`;
+    onSave({ id, name: nameMap, description: descMap, price: Number(price), category, image });
+  }
 
-      <div className="p-6 space-y-5">
-        {/* Temel bilgiler */}
-        <div className="grid sm:grid-cols-2 gap-4">
-          <FormField label="ID (slug)" hint="Değiştirilemez">
-            <input value={id} onChange={e => setId(e.target.value)} className="form-input" placeholder="adana-kebap" disabled={!!initialData} />
-          </FormField>
-          <FormField label="Fiyat" hint="ETB">
-            <div className="relative">
-              <input type="number" value={price} onChange={e => setPrice(e.target.value)} className="form-input pr-14" placeholder="0" />
-              <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-[#C1440E]">ETB</span>
-            </div>
-          </FormField>
-          <FormField label="Kategori">
-            <select value={category} onChange={e => setCat(e.target.value)} className="form-input">
-              {categories.map(c => <option key={c.id} value={c.id}>{c.name?.tr}</option>)}
-            </select>
-          </FormField>
-          <FormField label="Görsel" hint="URL veya /images/...">
-            <input value={image} onChange={e => setImage(e.target.value)} className="form-input" placeholder="/images/yemek.png" />
-          </FormField>
+  return (
+    /* Overlay */
+    <div
+      className="fixed inset-0 bg-black/50 backdrop-blur-[2px] z-50 flex items-center justify-center p-4"
+      onClick={e => e.target === e.currentTarget && onCancel()}
+    >
+      <motion.div
+        initial={{ opacity: 0, scale: 0.97, y: 8 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ duration: 0.18 }}
+        className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden"
+      >
+        {/* Modal header */}
+        <div className="flex items-center justify-between px-6 py-4 border-b border-stone-100">
+          <h3 className="font-bold text-[#1B2A4A] text-base">
+            {initialData ? "Ürünü Düzenle" : "Yeni Ürün Ekle"}
+          </h3>
+          <button onClick={onCancel} className="p-1.5 hover:bg-stone-100 rounded-xl text-stone-400 transition-colors">
+            <X className="w-5 h-5" />
+          </button>
         </div>
 
-        {/* Dil içerikleri */}
-        <div className="border border-stone-200 rounded-xl overflow-hidden">
-          {/* Dil sekmeleri */}
-          <div className="flex border-b border-stone-200 bg-stone-50">
-            {LANGS.map(l => {
-              const filled = !!(nameMap[l.code] && descMap[l.code]);
-              return (
-                <button
-                  key={l.code}
-                  onClick={() => setActiveLang(l.code)}
-                  className={cn(
-                    "flex-1 flex items-center justify-center gap-1.5 py-2.5 text-sm font-medium transition-colors border-b-2 -mb-px",
-                    activeLang === l.code
-                      ? "border-[#C1440E] text-[#C1440E] bg-white"
-                      : "border-transparent text-stone-400 hover:text-stone-600"
-                  )}
-                >
-                  <span>{l.flag}</span>
-                  <span className="hidden sm:inline">{l.label}</span>
-                  {filled && activeLang !== l.code && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-green-500 flex-shrink-0" />
-                  )}
-                </button>
-              );
-            })}
+        {/* Two-column body */}
+        <div className="p-6 grid grid-cols-2 gap-6">
+          {/* ── Left column: Photo + Price + Category ── */}
+          <div className="space-y-4">
+            {/* Photo */}
+            <div>
+              <p className="text-xs font-semibold text-stone-500 uppercase tracking-wide mb-2">Fotoğraf</p>
+              <div className="flex items-start gap-3">
+                {/* Preview thumbnail */}
+                <div className="w-16 h-16 bg-stone-100 rounded-xl flex items-center justify-center flex-shrink-0 overflow-hidden border border-stone-200">
+                  {image
+                    ? <img src={image} alt="" className="w-full h-full object-cover" onError={e => { (e.target as HTMLImageElement).style.display = "none"; }} />
+                    : <Camera className="w-6 h-6 text-stone-300" />
+                  }
+                </div>
+                {/* URL input + fake upload area */}
+                <div className="flex-1 space-y-2">
+                  <input
+                    value={image}
+                    onChange={e => setImage(e.target.value)}
+                    className="form-input text-xs"
+                    placeholder="/images/yemek.png"
+                  />
+                  <label className="flex items-center justify-center gap-1.5 border-2 border-dashed border-stone-200 hover:border-[#C1440E]/50 rounded-xl py-2.5 cursor-pointer transition-colors">
+                    <Plus className="w-3.5 h-3.5 text-stone-400" />
+                    <span className="text-xs text-stone-400 font-medium">Fotoğraf Yükle</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            {/* Price */}
+            <FormField label="Fiyat (Br)">
+              <input
+                type="number"
+                value={price}
+                onChange={e => setPrice(e.target.value)}
+                className="form-input"
+                placeholder="0"
+                min="0"
+              />
+            </FormField>
+
+            {/* Category */}
+            <FormField label="Kategori">
+              <div className="relative">
+                <select value={category} onChange={e => setCat(e.target.value)} className="form-input appearance-none pr-9">
+                  {categories.map(c => <option key={c.id} value={c.id}>{c.name?.tr}</option>)}
+                </select>
+                <ChevronDown className="w-4 h-4 text-stone-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              </div>
+            </FormField>
           </div>
 
-          {/* Aktif dilin alanları */}
-          <div className="p-4 grid sm:grid-cols-2 gap-3 bg-white">
-            <FormField label={`${activeMeta.flag} Ad`}>
+          {/* ── Right column: Language tabs + Name + Description ── */}
+          <div className="space-y-4">
+            <div>
+              <p className="text-xs font-semibold text-stone-500 uppercase tracking-wide mb-3">İsim ve Açıklama</p>
+              {/* Compact language pills */}
+              <div className="flex gap-1.5 flex-wrap">
+                {LANGS.map(l => {
+                  const filled = !!(nameMap[l.code] && descMap[l.code]);
+                  return (
+                    <button
+                      key={l.code}
+                      onClick={() => setActiveLang(l.code)}
+                      className={cn(
+                        "flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold transition-colors",
+                        activeLang === l.code
+                          ? "bg-[#C1440E] text-white"
+                          : "bg-stone-100 text-stone-500 hover:bg-stone-200"
+                      )}
+                    >
+                      <span>{l.flag}</span>
+                      <span>{l.code.toUpperCase()}</span>
+                      {filled && activeLang !== l.code && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-green-400 ml-0.5" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Name */}
+            <FormField label="ÜRÜN ADI" hint="*">
               <input
                 value={nameMap[activeLang]}
                 onChange={e => setName({ ...nameMap, [activeLang]: e.target.value })}
                 className="form-input"
-                placeholder={activeMeta.placeholder.name}
+                placeholder={activeLang === "tr" ? "Zorunlu alan..." : activeMeta.placeholder.name}
               />
             </FormField>
-            <FormField label={`${activeMeta.flag} Açıklama`}>
-              <input
+
+            {/* Description */}
+            <FormField label="AÇIKLAMA">
+              <textarea
                 value={descMap[activeLang]}
                 onChange={e => setDesc({ ...descMap, [activeLang]: e.target.value })}
-                className="form-input"
-                placeholder={activeMeta.placeholder.desc}
+                className="form-input resize-none"
+                rows={4}
+                placeholder="Kısa açıklama..."
               />
             </FormField>
-          </div>
-
-          {/* Doldurulma durumu */}
-          <div className="flex gap-1.5 flex-wrap px-4 pb-3">
-            {LANGS.map(l => {
-              const ok = !!(nameMap[l.code] && descMap[l.code]);
-              return (
-                <span key={l.code} className={cn(
-                  "text-[11px] font-medium px-2.5 py-0.5 rounded-full",
-                  ok ? "bg-green-50 text-green-700 border border-green-200" : "bg-stone-100 text-stone-400"
-                )}>
-                  {l.flag} {ok ? "✓" : "—"}
-                </span>
-              );
-            })}
           </div>
         </div>
 
-        <div className="flex gap-3">
+        {/* Footer */}
+        <div className="px-6 py-4 border-t border-stone-100 flex items-center justify-end gap-3">
           <button
-            onClick={() => onSave({ id, name: nameMap, description: descMap, price: Number(price), category, image })}
+            onClick={onCancel}
+            className="px-5 py-2.5 text-stone-500 hover:bg-stone-100 rounded-xl text-sm transition-colors font-medium"
+          >
+            İptal
+          </button>
+          <button
+            onClick={handleSave}
             disabled={isSaving || !nameMap.tr || !price}
             className="flex items-center gap-2 bg-[#C1440E] hover:bg-[#a83a0c] text-white px-6 py-2.5 rounded-xl font-semibold text-sm disabled:opacity-40 transition-colors shadow-sm shadow-[#C1440E]/20"
           >
-            <Check className="w-4 h-4" />{isSaving ? "Kaydediliyor..." : "Kaydet"}
+            <Save className="w-4 h-4" />
+            {isSaving ? "Kaydediliyor..." : "Kaydet"}
           </button>
-          <button onClick={onCancel} className="px-5 py-2.5 text-stone-400 hover:text-stone-600 hover:bg-stone-100 rounded-xl text-sm transition-colors">Vazgeç</button>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }
@@ -572,9 +659,9 @@ function MenuItemForm({ categories, initialData, onSave, onCancel, isSaving }: {
 function FormField({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <div className="flex items-baseline gap-2">
-        <label className="text-xs font-semibold text-[#1B2A4A]">{label}</label>
-        {hint && <span className="text-[10px] text-stone-400">{hint}</span>}
+      <div className="flex items-baseline gap-1.5">
+        <label className="text-xs font-semibold text-stone-500 uppercase tracking-wide">{label}</label>
+        {hint && <span className="text-[#C1440E] text-xs font-bold">{hint}</span>}
       </div>
       {children}
     </div>
